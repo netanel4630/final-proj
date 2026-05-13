@@ -1,0 +1,183 @@
+### ════════════════════════════════════════════
+###  STEP 1 — Get a valid token
+###  Expected: 200 OK  →  copy the token value
+###           and paste it in place of VALID_TOKEN below
+### ════════════════════════════════════════════
+
+POST http://localhost:5296/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "admin",
+  "password": "password123"
+}
+
+###
+
+### ════════════════════════════════════════════
+###  AUTHENTICATION TESTS
+### ════════════════════════════════════════════
+
+### ✅ Valid token — should return 200 with user list
+GET http://localhost:5296/api/users
+Authorization: Bearer VALID_TOKEN
+
+###
+
+### ❌ No token at all — should return 401
+###  Log: "Missing or malformed token on /api/users"
+GET http://localhost:5296/api/users
+
+###
+
+### ❌ Malformed header (no "Bearer" prefix) — should return 401
+###  Log: "Missing or malformed token on /api/users"
+GET http://localhost:5296/api/users
+Authorization: VALID_TOKEN
+
+###
+
+### ❌ Completely fake token — should return 401
+###  Log: "Invalid token on /api/users"
+GET http://localhost:5296/api/users
+Authorization: Bearer this.is.not.a.real.token
+
+###
+
+### ❌ Wrong credentials — should return 401 (from login endpoint itself)
+POST http://localhost:5296/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "hacker",
+  "password": "wrongpassword"
+}
+
+###
+
+### ════════════════════════════════════════════
+###  CRUD TESTS (replace VALID_TOKEN first)
+### ════════════════════════════════════════════
+
+### ✅ Get all users — 200
+GET http://localhost:5296/api/users
+Authorization: Bearer VALID_TOKEN
+
+###
+
+### ✅ Get user by ID — 200
+GET http://localhost:5296/api/users/1
+Authorization: Bearer VALID_TOKEN
+
+###
+
+### ❌ Get non-existent user — 404
+###  Validates: "User with ID 99 was not found"
+GET http://localhost:5296/api/users/99
+Authorization: Bearer VALID_TOKEN
+
+###
+
+### ❌ Invalid ID (zero) — 400
+###  Validates: "ID must be a positive number"
+GET http://localhost:5296/api/users/0
+Authorization: Bearer VALID_TOKEN
+
+###
+
+### ✅ Create a valid user — 201
+POST http://localhost:5296/api/users
+Authorization: Bearer VALID_TOKEN
+Content-Type: application/json
+
+{
+  "name": "Alice Brown",
+  "email": "alice@example.com",
+  "age": 25
+}
+
+###
+
+### ❌ Create user — missing name — 400
+###  Validates: "Name is required"
+POST http://localhost:5296/api/users
+Authorization: Bearer VALID_TOKEN
+Content-Type: application/json
+
+{
+  "name": "",
+  "email": "noname@example.com",
+  "age": 30
+}
+
+###
+
+### ❌ Create user — invalid email — 400
+###  Validates: "Email is not valid"
+POST http://localhost:5296/api/users
+Authorization: Bearer VALID_TOKEN
+Content-Type: application/json
+
+{
+  "name": "Bad Email",
+  "email": "not-an-email",
+  "age": 30
+}
+
+###
+
+### ❌ Create user — duplicate email — 400
+###  Validates: "A user with this email already exists"
+POST http://localhost:5296/api/users
+Authorization: Bearer VALID_TOKEN
+Content-Type: application/json
+
+{
+  "name": "Duplicate",
+  "email": "john@example.com",
+  "age": 30
+}
+
+###
+
+### ✅ Update a user — 200
+PUT http://localhost:5296/api/users/1
+Authorization: Bearer VALID_TOKEN
+Content-Type: application/json
+
+{
+  "name": "John Updated",
+  "email": "john.updated@example.com",
+  "age": 35
+}
+
+###
+
+### ❌ Update non-existent user — 404
+PUT http://localhost:5296/api/users/99
+Authorization: Bearer VALID_TOKEN
+Content-Type: application/json
+
+{
+  "name": "Ghost",
+  "email": "ghost@example.com",
+  "age": 25
+}
+
+###
+
+### ✅ Delete a user — 204
+DELETE http://localhost:5296/api/users/2
+Authorization: Bearer VALID_TOKEN
+
+###
+
+### ════════════════════════════════════════════
+###  ERROR HANDLING TEST
+### ════════════════════════════════════════════
+
+### ❌ Trigger deliberate exception — should return 500
+###  Expected: { "error": "Internal server error." }
+###  Log: "Unhandled exception on GET /api/test/exception"
+GET http://localhost:5296/api/test/exception
+Authorization: Bearer VALID_TOKEN
